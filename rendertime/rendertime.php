@@ -66,16 +66,21 @@ function rendertime_page_end(string &$o)
 
 		$o .= Renderer::replaceMacros($tpl, [
 			'$performance' => DI::l10n()->t(
-				"Database: %s/%s, Network: %s, Rendering: %s, Session: %s, I/O: %s, Other: %s, Total: %s",
+				"Database: %s/%s, Network: %s, Rendering: %s, Hooks: %s, Session: %s, I/O: %s, Cache: %s, Profiler: %s, Other: %s, Total: %s",
 				round($profiler->get('database') - $profiler->get('database_write'), 3),
 				round($profiler->get('database_write'), 3),
 				round($profiler->get('network'), 2),
 				round($profiler->get('rendering'), 2),
+				round($profiler->get('hook'), 2),
 				round($profiler->get('session'), 2),
 				round($profiler->get('file'), 2),
+				round($profiler->get('cache') + $profiler->get('cache_write'), 2),
+				round($profiler->get('profiler'), 2),
 				round($duration - $profiler->get('database')
-					- $profiler->get('network') - $profiler->get('rendering')
-					- $profiler->get('session') - $profiler->get('file'), 2),
+					- $profiler->get('network') - $profiler->get('rendering') - $profiler->get('hook')
+					- $profiler->get('session') - $profiler->get('file')
+					- $profiler->get('cache') - $profiler->get('cache_write')
+					- $profiler->get('profiler'), 2),
 				round($duration, 2)
 			),
 			'$initialization' => DI::l10n()->t(
