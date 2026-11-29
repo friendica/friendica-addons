@@ -848,7 +848,7 @@ function pumpio_dounlike(int $uid, array $self, $post, string $own_id)
 		}
 	}
 
-	Item::markForDeletion(['verb' => Activity::LIKE, 'uid' => $uid, 'contact-id' => $contactid, 'thr-parent' => $orig_post['uri']]);
+	DI::postDeletion()->markForDeletion(['verb' => Activity::LIKE, 'uid' => $uid, 'contact-id' => $contactid, 'thr-parent' => $orig_post['uri']]);
 
 	if (DBA::isResult($contact)) {
 		DI::logger()->notice('pumpio_dounlike: unliked existing like. User ' . $own_id . ' ' . $uid . ' Contact: ' . $contactid . ' URI ' . $orig_post['uri']);
@@ -1000,13 +1000,13 @@ function pumpio_dodelete(int $uid, array $self, $post, string $own_id)
 	// Two queries for speed issues
 	$condition = ['uri' => $post->object->id, 'uid' => $uid];
 	if (Post::exists($condition)) {
-		Item::markForDeletion($condition);
+		DI::postDeletion()->markForDeletion($condition);
 		return true;
 	}
 
 	$condition = ['extid' => $post->object->id, 'uid' => $uid];
 	if (Post::exists($condition)) {
-		Item::markForDeletion($condition);
+		DI::postDeletion()->markForDeletion($condition);
 		return true;
 	}
 	return false;
