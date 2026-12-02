@@ -49,7 +49,7 @@ final class OpenIdConnectAddonTest extends DiTestCase
 		$this->cache->set('oidcstate:s', ['silent_auth' => true, 'return_path' => 'oauth/authorize?client_id=test']);
 		$_GET = ['state' => 's', 'error' => 'login_required'];
 
-		(new OpenIdConnectAddon())->dispatch('callback');
+		$this->expectRedirect(fn () => (new OpenIdConnectAddon())->dispatch('callback'));
 
 		self::assertSame(
 			'login?openidconnect_no_auto=1&return_path=oauth%2Fauthorize%3Fclient_id%3Dtest',
@@ -63,7 +63,7 @@ final class OpenIdConnectAddonTest extends DiTestCase
 		$this->session->set('openidconnect_tokens', ['access_token' => 'access-token']);
 		$_SERVER['REQUEST_METHOD'] = 'GET';
 
-		(new OpenIdConnectAddon())->dispatch('revoke');
+		$this->expectRedirect(fn () => (new OpenIdConnectAddon())->dispatch('revoke'));
 
 		self::assertSame('', $this->lastRedirect);
 		self::assertSame('access-token', $this->session->get('openidconnect_tokens')['access_token']);
@@ -73,7 +73,7 @@ final class OpenIdConnectAddonTest extends DiTestCase
 	{
 		$this->initDi();
 
-		(new OpenIdConnectAddon())->dispatch('link');
+		$this->expectRedirect(fn () => (new OpenIdConnectAddon())->dispatch('link'));
 
 		self::assertSame('settings/account', $this->lastRedirect);
 		self::assertContains('OpenID Connect is not configured.', $this->sysmsg->getNotices());
@@ -94,7 +94,7 @@ final class OpenIdConnectAddonTest extends DiTestCase
 	{
 		$this->initDi();
 
-		(new OpenIdConnectAddon())->beginAccountLink();
+		$this->expectRedirect(fn () => (new OpenIdConnectAddon())->beginAccountLink());
 
 		self::assertSame('settings/account', $this->lastRedirect);
 		self::assertContains('OpenID Connect is not configured.', $this->sysmsg->getNotices());
@@ -116,7 +116,7 @@ final class OpenIdConnectAddonTest extends DiTestCase
 		$this->session->set('openidconnect_tokens', ['access_token' => 'access-token']);
 		$_SERVER['REQUEST_METHOD'] = 'GET';
 
-		(new OpenIdConnectAddon())->revoke();
+		$this->expectRedirect(fn () => (new OpenIdConnectAddon())->revoke());
 
 		self::assertSame('access-token', $this->session->get('openidconnect_tokens')['access_token']);
 	}
@@ -157,11 +157,11 @@ final class OpenIdConnectAddonTest extends DiTestCase
 	{
 		$this->initDi();
 
-		(new OpenIdConnectAddon())->addonAdminPost([
+		$this->expectRedirect(fn () => (new OpenIdConnectAddon())->addonAdminPost([
 			'discovery_url' => 'not-a-url',
 			'client_id'     => '',
 			'client_secret' => '',
-		]);
+		]));
 
 		self::assertNotEmpty($this->sysmsg->getNotices());
 	}
@@ -170,7 +170,7 @@ final class OpenIdConnectAddonTest extends DiTestCase
 	{
 		$this->initDi();
 
-		(new OpenIdConnectAddon())->addonAdminPost([
+		$this->expectRedirect(fn () => (new OpenIdConnectAddon())->addonAdminPost([
 			'discovery_url'          => 'https://idp.example.com/.well-known/openid-configuration',
 			'client_id'              => 'client-id',
 			'client_secret'          => 'secret-value',
@@ -180,7 +180,7 @@ final class OpenIdConnectAddonTest extends DiTestCase
 			'allow_unverified_email' => '1',
 			'transparent_sso'        => '1',
 			'idp_signout'            => '1',
-		]);
+		]));
 
 		self::assertSame('admin/addons/openidconnect', $this->lastRedirect);
 		self::assertContains('OpenID Connect settings saved.', $this->sysmsg->getInfos());

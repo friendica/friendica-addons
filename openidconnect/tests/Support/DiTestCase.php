@@ -22,6 +22,7 @@ use Friendica\Core\Session\Capability\IHandleUserSessions;
 use Friendica\Database\Database;
 use Friendica\DI;
 use Friendica\Navigation\SystemMessages;
+use Friendica\Network\HTTPException\FoundException;
 use Friendica\Network\HTTPClient\Capability\ICanSendHttpRequests;
 use Dice\Dice;
 use PHPUnit\Framework\TestCase;
@@ -55,9 +56,8 @@ abstract class DiTestCase extends TestCase
 
 	/**
 	 * Last target passed to the mocked BaseURL::redirect(), or null if it
-	 * was never called. Every real call site treats redirect() as terminal
-	 * (@return never in production, followed only by `return;`), so recording
-	 * instead of throwing keeps assertion-free tests unaffected.
+	 * was never called. Like in production, redirect() never returns: the mock
+	 * records the target and throws a FoundException, see expectRedirect().
 	 */
 	protected ?string $lastRedirect = null;
 
@@ -85,8 +85,9 @@ abstract class DiTestCase extends TestCase
 		$this->lastRedirect = null;
 		$this->baseUrl      = $overrides[BaseURL::class] ?? $this->createMock(BaseURL::class);
 		$this->baseUrl->method('redirect')->willReturnCallback(
-			function (string $toUrl = '', bool $ssl = false): void {
+			function (string $toUrl = '', bool $ssl = false): never {
 				$this->lastRedirect = $toUrl;
+				throw new FoundException($toUrl);
 			},
 		);
 		$this->l10n = $overrides[L10n::class] ?? $this->createMock(L10n::class);
@@ -144,8 +145,23 @@ abstract class DiTestCase extends TestCase
 	 */
 	protected function assertRedirectsTo(string $expected, callable $action): void
 	{
-		$action();
+		$this->expectRedirect($action);
 
 		self::assertSame($expected, $this->lastRedirect, 'Expected a redirect to ' . $expected . '.');
+	}
+
+	/**
+	 * Runs $action, which is expected to end with a BaseURL::redirect().
+	 * The target is available in $lastRedirect afterwards.
+	 */
+	protected function expectRedirect(callable $action): void
+	{
+		try {
+			$action();
+		} catch (FoundException) {
+			return;
+		}
+
+		self::fail('Expected a redirect.');
 	}
 }

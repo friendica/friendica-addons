@@ -13,8 +13,8 @@ final class CallbackLinkCompleterTest extends DiTestCase
 	{
 		$this->initDi();
 
-		(new CallbackLinkCompleter(null, static fn (string $sub): ?array => null))
-			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', []);
+		$this->expectRedirect(fn () => (new CallbackLinkCompleter(null, static fn (string $sub): ?array => null))
+			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', []));
 
 		self::assertSame(['You must be logged in to link your account.'], $this->sysmsg->getNotices());
 	}
@@ -24,8 +24,8 @@ final class CallbackLinkCompleterTest extends DiTestCase
 		$this->initDi();
 		$this->session->setLocalUserId(42);
 
-		(new CallbackLinkCompleter(null, static fn (string $sub): ?array => null))
-			->complete('', 'user@example.com', 'someuser', 'settings/account', []);
+		$this->expectRedirect(fn () => (new CallbackLinkCompleter(null, static fn (string $sub): ?array => null))
+			->complete('', 'user@example.com', 'someuser', 'settings/account', []));
 
 		self::assertSame(
 			['OpenID Connect authentication failed: provider did not return a stable subject identifier.'],
@@ -38,8 +38,8 @@ final class CallbackLinkCompleterTest extends DiTestCase
 		$this->initDi();
 		$this->session->setLocalUserId(42);
 
-		(new CallbackLinkCompleter(null, static fn (string $sub): ?array => ['uid' => 99]))
-			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', []);
+		$this->expectRedirect(fn () => (new CallbackLinkCompleter(null, static fn (string $sub): ?array => ['uid' => 99]))
+			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', []));
 
 		self::assertSame(['This identity is already linked to another account.'], $this->sysmsg->getNotices());
 	}
@@ -49,8 +49,8 @@ final class CallbackLinkCompleterTest extends DiTestCase
 		$this->initDi();
 		$this->session->setLocalUserId(42);
 
-		(new CallbackLinkCompleter(null, static fn (string $sub): ?array => null))
-			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', ['access_token' => 'tok']);
+		$this->expectRedirect(fn () => (new CallbackLinkCompleter(null, static fn (string $sub): ?array => null))
+			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', ['access_token' => 'tok']));
 
 		self::assertSame(['OpenID Connect account successfully linked.'], $this->sysmsg->getInfos());
 		self::assertSame(['access_token' => 'tok'], $this->session->get('openidconnect_tokens'));
@@ -62,8 +62,8 @@ final class CallbackLinkCompleterTest extends DiTestCase
 		$this->initDi();
 		$this->session->setLocalUserId(42);
 
-		(new CallbackLinkCompleter(null, static fn (string $sub): ?array => ['uid' => 42]))
-			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', []);
+		$this->expectRedirect(fn () => (new CallbackLinkCompleter(null, static fn (string $sub): ?array => ['uid' => 42]))
+			->complete('sub-123', 'user@example.com', 'someuser', 'settings/account', []));
 
 		self::assertSame(['OpenID Connect account successfully linked.'], $this->sysmsg->getInfos());
 	}

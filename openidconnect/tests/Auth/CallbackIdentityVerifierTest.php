@@ -42,9 +42,8 @@ final class CallbackIdentityVerifierTest extends DiTestCase
 	{
 		$this->initDi();
 
-		$result = $this->verifier()->verify(['id_token' => 'not-a-jwt', 'access_token' => 'tok'], []);
+		$this->expectRedirect(fn () => $this->verifier()->verify(['id_token' => 'not-a-jwt', 'access_token' => 'tok'], []));
 
-		self::assertSame([], $result);
 		self::assertSame(['OpenID Connect authentication failed: invalid identity token.'], $this->sysmsg->getNotices());
 	}
 
@@ -61,9 +60,8 @@ final class CallbackIdentityVerifierTest extends DiTestCase
 	{
 		$this->seedUserinfoResponse([], false);
 
-		$result = $this->verifier()->verify(['access_token' => 'tok'], []);
+		$this->expectRedirect(fn () => $this->verifier()->verify(['access_token' => 'tok'], []));
 
-		self::assertSame([], $result);
 		self::assertSame(['OpenID Connect authentication failed: could not retrieve user info.'], $this->sysmsg->getNotices());
 	}
 
@@ -71,9 +69,8 @@ final class CallbackIdentityVerifierTest extends DiTestCase
 	{
 		$this->seedUserinfoResponse(['sub' => 'sub-123', 'email' => 'user@example.com', 'email_verified' => false]);
 
-		$result = $this->verifier()->verify(['access_token' => 'tok'], []);
+		$this->expectRedirect(fn () => $this->verifier()->verify(['access_token' => 'tok'], []));
 
-		self::assertSame([], $result);
 		self::assertSame(
 			['OpenID Connect: Your email address has not been verified by the identity provider.'],
 			$this->sysmsg->getNotices(),
@@ -94,9 +91,8 @@ final class CallbackIdentityVerifierTest extends DiTestCase
 	{
 		$this->seedUserinfoResponse(['sub' => 'sub-123']);
 
-		$result = $this->verifier()->verify(['access_token' => 'tok'], []);
+		$this->expectRedirect(fn () => $this->verifier()->verify(['access_token' => 'tok'], []));
 
-		self::assertSame([], $result);
 		self::assertSame(['OpenID Connect: Email address not provided by the identity provider.'], $this->sysmsg->getNotices());
 	}
 }
