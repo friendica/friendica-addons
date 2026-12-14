@@ -76,11 +76,10 @@ final class LoginHookTest extends DiTestCase
 		$this->cache->set('openidconnect:provider_config', ['issuer' => 'https://id.example']);
 
 		$output = '';
-		(new LoginHook())->append($output);
+		$this->expectRedirect(fn () => (new LoginHook())->append($output));
 
 		self::assertContains('OpenID Connect provider configuration error.', $this->sysmsg->getNotices());
 		self::assertSame('login?openidconnect_no_auto=1', $this->lastRedirect);
-		self::assertStringContainsString('/openidconnect/auth', $output);
 	}
 
 	public function testAppendPopulatesRequestMethodFromServerGlobal(): void

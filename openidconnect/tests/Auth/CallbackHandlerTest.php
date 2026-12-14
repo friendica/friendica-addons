@@ -68,7 +68,7 @@ final class CallbackHandlerTest extends DiTestCase
 	{
 		$this->initDi();
 
-		$this->makeHandler()->handle(['error' => 'access_denied']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['error' => 'access_denied']));
 
 		self::assertSame(['OpenID Connect authentication failed: access_denied'], $this->sysmsg->getNotices());
 	}
@@ -78,7 +78,7 @@ final class CallbackHandlerTest extends DiTestCase
 		$this->initDi();
 		$this->cache->set('oidcstate:s1', ['silent_auth' => true, 'return_path' => '']);
 
-		$this->makeHandler()->handle(['error' => 'login_required', 'state' => 's1']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['error' => 'login_required', 'state' => 's1']));
 
 		self::assertSame([], $this->sysmsg->getNotices());
 	}
@@ -87,7 +87,7 @@ final class CallbackHandlerTest extends DiTestCase
 	{
 		$this->initDi();
 
-		$this->makeHandler()->handle([]);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle([]));
 
 		self::assertSame(['OpenID Connect authentication failed: missing parameters.'], $this->sysmsg->getNotices());
 	}
@@ -96,7 +96,7 @@ final class CallbackHandlerTest extends DiTestCase
 	{
 		$this->initDi();
 
-		$this->makeHandler()->handle(['code' => 'abc', 'state' => 'unknown']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['code' => 'abc', 'state' => 'unknown']));
 
 		self::assertSame(['OpenID Connect authentication failed: invalid or expired state.'], $this->sysmsg->getNotices());
 	}
@@ -106,7 +106,7 @@ final class CallbackHandlerTest extends DiTestCase
 		$this->initDi();
 		$this->cache->set('oidcstate:s1', ['return_path' => '', 'pkce_verifier' => 'verifier']);
 
-		$this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']));
 
 		self::assertSame(['OpenID Connect authentication failed: token exchange error.'], $this->sysmsg->getNotices());
 	}
@@ -116,12 +116,9 @@ final class CallbackHandlerTest extends DiTestCase
 		$this->seedTokenAndUserinfoResponses(['access_token' => 'tok'], [], false);
 		$this->cache->set('oidcstate:s1', ['return_path' => '', 'pkce_verifier' => 'verifier']);
 
-		$this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']));
 
-		self::assertSame([
-			'OpenID Connect authentication failed: could not retrieve user info.',
-			'OpenID Connect authentication failed: could not verify your identity.',
-		], $this->sysmsg->getNotices());
+		self::assertSame(['OpenID Connect authentication failed: could not retrieve user info.'], $this->sysmsg->getNotices());
 	}
 
 	public function testHandleDelegatesToLinkCompleterInLinkMode(): void
@@ -130,7 +127,7 @@ final class CallbackHandlerTest extends DiTestCase
 		$this->cache->set('oidcstate:s1', ['return_path' => 'settings/account', 'pkce_verifier' => 'verifier', 'link_mode' => true]);
 		$this->session->setLocalUserId(42);
 
-		$this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']));
 
 		self::assertSame(['OpenID Connect account successfully linked.'], $this->sysmsg->getInfos());
 		self::assertSame('sub-123', $this->pConfig->get(42, 'openidconnect', 'oidc_sub', ''));
@@ -149,7 +146,7 @@ final class CallbackHandlerTest extends DiTestCase
 		]);
 		$this->seedProviderConfigAndState();
 
-		$this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']));
 
 		self::assertSame(['access_token' => 'tok'], $this->session->get('openidconnect_tokens'));
 	}
@@ -161,7 +158,7 @@ final class CallbackHandlerTest extends DiTestCase
 		$this->initDi([ICanSendHttpRequests::class => $this->httpClientFromOverrides(), Database::class => $dba]);
 		$this->seedProviderConfigAndState();
 
-		$this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']);
+		$this->expectRedirect(fn () => $this->makeHandler()->handle(['code' => 'abc', 'state' => 's1']));
 
 		self::assertSame([
 			'OpenID Connect: No matching account found and registration is not available. Please contact the administrator.',

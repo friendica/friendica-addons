@@ -30,7 +30,7 @@ final class AuthorizationRequestTest extends DiTestCase
 		$this->config->set('openidconnect', 'discovery_url', 'https://idp.example/.well-known/openid-configuration');
 		$this->cache->set('openidconnect:provider_config', ['token_endpoint' => 'https://idp.example/token']);
 
-		(new AuthorizationRequest())->redirect();
+		$this->expectRedirect(fn () => (new AuthorizationRequest())->redirect());
 
 		self::assertSame(['OpenID Connect provider configuration error.'], $this->sysmsg->getNotices());
 		self::assertSame('login?openidconnect_no_auto=1', $this->lastRedirect);
@@ -49,7 +49,7 @@ final class AuthorizationRequestTest extends DiTestCase
 		$this->initDi([ICanSendHttpRequests::class => $httpClient]);
 		$this->configureProvider();
 
-		(new AuthorizationRequest())->redirect();
+		$this->expectRedirect(fn () => (new AuthorizationRequest())->redirect());
 
 		self::assertSame(['OpenID Connect provider configuration error.'], $this->sysmsg->getNotices());
 		self::assertSame('login?openidconnect_no_auto=1', $this->lastRedirect);
@@ -73,7 +73,7 @@ final class AuthorizationRequestTest extends DiTestCase
 		$this->initDi([ICanSendHttpRequests::class => $httpClient]);
 		$this->configureProvider();
 
-		(new AuthorizationRequest())->redirect();
+		$this->expectRedirect(fn () => (new AuthorizationRequest())->redirect());
 
 		self::assertSame(['OpenID Connect provider configuration error.'], $this->sysmsg->getNotices());
 		self::assertSame('login?openidconnect_no_auto=1', $this->lastRedirect);
@@ -86,7 +86,7 @@ final class AuthorizationRequestTest extends DiTestCase
 		$this->configureProvider();
 		$this->cache->set('openidconnect:provider_config', ['token_endpoint' => 'https://idp.example/token']);
 
-		(new AuthorizationRequest())->redirect($linkMode, $returnPath, true);
+		$this->expectRedirect(fn () => (new AuthorizationRequest())->redirect($linkMode, $returnPath, true));
 
 		self::assertSame($expected, $this->lastRedirect);
 	}
