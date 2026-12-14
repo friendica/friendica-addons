@@ -1002,6 +1002,9 @@ function bluesky_process_reason(stdClass $reason, string $uri, int $uid)
 	if ($reason->$type != 'app.bsky.feed.defs#reasonRepost') {
 		return;
 	}
+	if (empty($reason->uri) || empty($reason->cid) || empty($reason->indexedAt)) {
+		return;
+	}
 
 	$contact = DI::atpActor()->getContactByDID($reason->by->did, $uid, 0);
 
@@ -1010,7 +1013,8 @@ function bluesky_process_reason(stdClass $reason, string $uri, int $uid)
 		'protocol'      => Conversation::PARCEL_CONNECTOR,
 		'uid'           => $uid,
 		'wall'          => false,
-		'uri'           => $reason->by->did . '/app.bsky.feed.repost/' . $reason->indexedAt,
+		'uri'           => $reason->uri . ':' . $reason->cid,
+	    'guid'          => $reason->cid,
 		'private'       => Item::UNLISTED,
 		'contact-id'    => $contact['id'],
 		'author-name'   => $contact['name'],
@@ -1027,11 +1031,15 @@ function bluesky_process_reason(stdClass $reason, string $uri, int $uid)
 		return;
 	}
 
+	if (Post::exists(['guid' => $item['guid'], 'uid' => $uid])) {
+		return;
+	}
+
 	if (Post::exists(['uid' => $item['uid'], 'thr-parent' => $item['thr-parent'], 'verb' => $item['verb'], 'contact-id' => $item['contact-id']])) {
 		return;
 	}
 
-	$item['guid']         = DI::postUriGenerator()->guidFromUri($item['uri'], $contact['alias']);
+	$item['created']      = $item['edited'] = $item['received'] = DateTimeFormat::utc($reason->indexedAt, DateTimeFormat::MYSQL);
 	$item['owner-name']   = $item['author-name'];
 	$item['owner-link']   = $item['author-link'];
 	$item['owner-avatar'] = $item['author-avatar'];
